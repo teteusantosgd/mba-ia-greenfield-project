@@ -258,6 +258,8 @@ Entregar o upload de vídeos de até 10GB direto para o object storage, com pré
 - Um AVI com MPEG-4 é classificado como `unsupported_format`; um WebM VP9 declarado como `video/webm` é aceito, e o mesmo arquivo declarado como `video/mp4` é `unsupported_format`
 - Uma URL para um objeto inexistente produz erro comum (transitório), não erro de mídia
 
+> **Revision (2026-12-13, delivery review):** `extractThumbnail` takes the stream index too — `extractThumbnail(url, streamIndex, atSeconds)` — and maps it with `-map 0:<index>`, so a file whose first video stream is cover art still gets a frame of the real video. When the frame at `atSeconds` comes out empty it retries at `0`; ffmpeg finishing without a frame at both positions is `invalid_media`. Both processes also pass `-format_whitelist mov,matroska` (TD-04 revision).
+
 ---
 
 ### SI-03.9 — Processamento do vídeo: metadados, thumbnail e status final
@@ -303,6 +305,8 @@ Entregar o upload de vídeos de até 10GB direto para o object storage, com pré
 5. Adicionar o serviço `video-worker` ao `compose.yaml` — mesmo build e volume do `nestjs-api`, `command: npm run start:worker`, `restart: unless-stopped` (num checkout limpo ele reinicia até o `npm install` feito no `nestjs-api` aparecer no volume), dependente de `db`, `redis` e `minio` saudáveis
 
 > **Revision (2026-11-24, implementation):** actions 2 and 5 changed while implementing. `VideoProcessor` is registered in `WorkerModule`, not in `VideoProcessingModule`; otherwise any test module importing `VideoProcessingModule` would start a consumer and take jobs from the Compose worker. The `video-worker` command is `sh -c "npx nest build --path tsconfig.worker.json && exec node dist-worker/worker.js"` with `stop_grace_period: 3m`, because `npm run start:worker` never delivered `SIGTERM` to node. Details in `progress.md` (SI-03.10 and the code review section).
+
+> **Revision (2026-12-13, delivery review):** `stop_grace_period` is now `7m`, because the media timeouts of the slowest job add up to 6 minutes (ffprobe and the EBML header read, 60 s each; two frame extractions, 120 s each), and `video-worker` also waits for `storage-init` to exit 0, like `nestjs-api`.
 
 **Tests:**
 
@@ -377,6 +381,8 @@ Entregar o upload de vídeos de até 10GB direto para o object storage, com pré
 - `GET /videos/:id/stream` de um vídeo `processing` retorna `409` com `error: "VIDEO_NOT_READY"`
 - `GET /videos/:id/stream` com o token de outro usuário retorna `404` com `error: "VIDEO_NOT_FOUND"`
 
+> **Revision (2026-12-13, delivery review):** action 1 became one public method per route — `findOwnedVideo`, `getStreamUrl`, `getDownloadUrl` and `getThumbnailUrl` — instead of `getVideo` and `getPlaybackUrl(kind)`. The behavior is the one described: owner only, `ready` required, 2-hour signed URL, `attachment` with RFC 6266 names on the download.
+
 ---
 
 ### SI-03.13 — Fluxo completo de upload a reprodução
@@ -434,7 +440,7 @@ Entregar o upload de vídeos de até 10GB direto para o object storage, com pré
 
 #### Video
 
-Tabela `videos`. Um vídeo pertence a um canal; o `id` interno nunca aparece na API (per `phase-03-videos/TD-05`, `phase-03-videos/TD-08`).
+Tabela `videos`. Um vídeo pertence a um canal; nenhum campo de resposta nem parâmetro de rota usa o `id` interno, só o `public_id` (per `phase-03-videos/TD-05`, `phase-03-videos/TD-08`). O `id` interno aparece apenas no caminho do objeto dentro das URLs pré-assinadas, que expiram e só alcançam aquele objeto.
 
 | Field | Type | Constraints |
 |-------|------|-------------|

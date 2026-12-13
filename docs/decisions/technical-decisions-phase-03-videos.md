@@ -196,6 +196,9 @@ _Inherited constraints (not reopened here):_ object storage is S3-compatible (Mi
 
 **Decision:** A (Random 11-char base64url id with unique constraint)
 
+**Revisions:**
+- 2026-12-13 — "The internal UUID primary key stays private" holds for route parameters and response fields, which use only the public id. The storage keys are built from that id (TD-08), so it also shows up in the path of the presigned URLs; those URLs expire and only reach the object they were signed for.
+
 ---
 
 ## TD-06: Streaming and Download Delivery

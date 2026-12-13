@@ -92,7 +92,7 @@
 - **Status:** completed
 - **Tests:** no tests (documentation)
 - **Observations:**
-  - Root `CLAUDE.md` still says `next-frontend/` is not initialized, which is stale since phase 02 of the frontend; out of scope here.
+  - Root `CLAUDE.md` still says `next-frontend/` is not initialized, which is stale since phase 02 of the frontend; out of scope here. (Fixed later, in the final verification round below.)
 
 ## Final verification (before the second code review)
 
@@ -158,3 +158,29 @@ Two reviewers checked the branch against the acceptance criteria and the automat
 - `npm run test:e2e`: exit 0, 5 suites, 79 tests passing
 - `npx nest build`: exit 0, `dist/main.js` and `dist/worker.js` present
 - `video-worker` restarted on this code without errors; no `X-Amz-Signature` in its log
+
+## Final delivery review (2026-12-13) — applied
+
+A cleanup pass on the phase code, then three reviewers checked the branch again against the acceptance criteria and the automatic-failure list of the challenge, in two rounds.
+
+- **Cleanup:** the videos controller no longer builds the part-URL and upload-status bodies (`toPartUrlsResponse` and `toUploadStatusResponse` in `upload-response.dto.ts`); `GET /videos/:id` and `/thumbnail` got an OpenAPI description; `VideoProcessingService` maps FFmpeg errors to a failure reason in one place.
+- **Changes from the review:**
+  - `PUBLIC_ID_INDEX` and `VIDEO_STORAGE_KEYS` in `videos.constants.ts` replace literals repeated in the entity, `VideosService` and `VideoProcessingService`.
+  - `import type` for type-only imports in the videos, processing and core files.
+  - The e2e suites fall back to `http://minio:9000` when `STORAGE_ENDPOINT` is not in `.env`.
+  - `video-worker` waits for `storage-init`, and `stop_grace_period` went from 3m to 7m: the media timeouts of the slowest job add up to 6 minutes (ffprobe and the header read, 60 s each; two frame extractions, 120 s each), plus a margin for the thumbnail upload and the status update.
+  - Revisions on TD-05, SI-03.8, SI-03.10 and SI-03.12; `ioredis` noted in `library-refs.md`.
+- **Not changed:**
+  - Tests keep cleaning the `videos/` prefix of the shared bucket, as suites already clean the shared database; a separate test bucket was declined earlier.
+  - Ports stay published as in the base `compose.yaml`.
+  - A user without a channel stays a plain `Error`: every user gets a channel at sign-up.
+
+### Verification (Compose from scratch, Linux host)
+
+- `npx tsc --noEmit`: exit 0
+- `npm run lint`: exit 0, 0 errors, 23 warnings (`no-unsafe-argument` in the phase 02 auth specs); `--fix` changed no file
+- `npm test`: exit 0, 37 suites, 237 tests passing
+- `npm run test:e2e`: exit 0, 5 suites, 79 tests passing
+- `npm run build`: exit 0, `dist/main.js` and `dist/worker.js` present
+- `video-worker` up with no restarts and no `X-Amz-Signature` in its log; `docker compose config` resolves its `stop_grace_period` to 7m
+- Manual smoke on the same host, on `7b064a3` (before this review; the end-to-end suite covers the same flow after it): a 5 s MP4 sent in parts reached `ready` (640x360, h264/aac); stream answered 206, the download had the same SHA-256, the thumbnail is a JPEG, and another user got 404
