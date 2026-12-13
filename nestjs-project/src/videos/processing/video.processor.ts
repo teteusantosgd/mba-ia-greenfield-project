@@ -3,7 +3,7 @@ import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Job, Queue, UnrecoverableError } from 'bullmq';
 import { FAILURE_REASONS } from '../videos.constants';
 import {
-  ProcessVideoJobData,
+  type ProcessVideoJobData,
   RECONCILE_INTERVAL_MS,
   VIDEO_JOBS,
   VIDEO_QUEUE,

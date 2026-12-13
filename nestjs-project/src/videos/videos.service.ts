@@ -9,7 +9,7 @@ import {
   InvalidPartsError,
   UploadNotFoundError,
 } from '../storage/storage.errors';
-import { StoredPart, StorageService } from '../storage/storage.service';
+import { type StoredPart, StorageService } from '../storage/storage.service';
 import { CreateVideoDto } from './dto/create-video.dto';
 import { Video, VideoStatus } from './entities/video.entity';
 import { countParts, expectedPartSize } from './upload-parts';
@@ -23,7 +23,7 @@ import {
 } from './video.exceptions';
 import {
   PROCESS_VIDEO_JOB_OPTIONS,
-  ProcessVideoJobData,
+  type ProcessVideoJobData,
   VIDEO_JOBS,
   VIDEO_QUEUE,
 } from './video-queue.constants';
@@ -32,9 +32,9 @@ import {
   PART_URL_TTL_SECONDS,
   PLAYBACK_URL_TTL_SECONDS,
   PUBLIC_ID_ATTEMPTS,
+  PUBLIC_ID_INDEX,
+  VIDEO_STORAGE_KEYS,
 } from './videos.constants';
-
-const PUBLIC_ID_CONSTRAINT = 'UQ_videos_public_id';
 
 export type UploadedPart = Pick<StoredPart, 'partNumber' | 'size'>;
 
@@ -52,7 +52,7 @@ function isPublicIdCollision(error: unknown): boolean {
   return (
     error instanceof QueryFailedError &&
     (error.driverError as { constraint?: string }).constraint ===
-      PUBLIC_ID_CONSTRAINT
+      PUBLIC_ID_INDEX
   );
 }
 
@@ -95,7 +95,7 @@ export class VideosService {
     }
 
     const id = randomUUID();
-    const sourceKey = `videos/${id}/source`;
+    const sourceKey = VIDEO_STORAGE_KEYS.source(id);
     const uploadId = await this.storage.createMultipartUpload(
       sourceKey,
       dto.content_type,

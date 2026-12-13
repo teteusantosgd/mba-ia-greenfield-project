@@ -6,7 +6,7 @@ import { LessThan, Repository } from 'typeorm';
 import { Video, VideoStatus } from '../entities/video.entity';
 import {
   PROCESS_VIDEO_JOB_OPTIONS,
-  ProcessVideoJobData,
+  type ProcessVideoJobData,
   STUCK_PROCESSING_AFTER_MS,
   VIDEO_JOBS,
   VIDEO_QUEUE,

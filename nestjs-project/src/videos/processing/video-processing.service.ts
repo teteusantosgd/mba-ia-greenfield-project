@@ -3,12 +3,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { StorageService } from '../../storage/storage.service';
 import { Video, VideoStatus } from '../entities/video.entity';
-import type { FailureReason } from '../videos.constants';
-import { FAILURE_REASONS } from '../videos.constants';
+import {
+  FAILURE_REASONS,
+  type FailureReason,
+  VIDEO_STORAGE_KEYS,
+} from '../videos.constants';
 import {
   InvalidMediaError,
   MediaProbeService,
-  ProbeResult,
+  type ProbeResult,
   UnsupportedContainerError,
 } from './media-probe.service';
 import { checkPlayback } from './playback-formats';
@@ -64,7 +67,7 @@ export class VideoProcessingService {
       // Readable headers, but frames ffmpeg cannot decode.
       return this.failOnMediaError(videoId, error);
     }
-    const thumbnailKey = `videos/${video.id}/thumbnail.jpg`;
+    const thumbnailKey = VIDEO_STORAGE_KEYS.thumbnail(video.id);
     await this.storage.putObject(thumbnailKey, thumbnail, 'image/jpeg');
 
     await this.videoRepository.update(

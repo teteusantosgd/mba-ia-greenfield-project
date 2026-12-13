@@ -16,6 +16,14 @@ export const PLAYBACK_URL_TTL_SECONDS = 2 * 60 * 60;
 
 export const PUBLIC_ID_ATTEMPTS = 5;
 
+export const PUBLIC_ID_INDEX = 'UQ_videos_public_id';
+
+// Keys use the internal id, so they never change and never collide.
+export const VIDEO_STORAGE_KEYS = {
+  source: (videoId: string) => `videos/${videoId}/source`,
+  thumbnail: (videoId: string) => `videos/${videoId}/thumbnail.jpg`,
+} as const;
+
 export const FAILURE_REASONS = {
   INVALID_MEDIA: 'invalid_media',
   UNSUPPORTED_FORMAT: 'unsupported_format',

@@ -9,7 +9,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { Channel } from '../../channels/entities/channel.entity';
-import type { AcceptedContentType } from '../videos.constants';
+import { type AcceptedContentType, PUBLIC_ID_INDEX } from '../videos.constants';
 
 export enum VideoStatus {
   DRAFT = 'draft',
@@ -28,7 +28,7 @@ export interface VideoMetadata {
 }
 
 @Entity('videos')
-@Index('UQ_videos_public_id', ['public_id'], { unique: true })
+@Index(PUBLIC_ID_INDEX, ['public_id'], { unique: true })
 export class Video {
   // Assigned by the service: the storage keys are derived from it before the row exists.
   @PrimaryColumn('uuid')

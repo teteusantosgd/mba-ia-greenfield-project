@@ -47,7 +47,8 @@ describe('Video pipeline (e2e)', () => {
     // the Compose worker away from this suite's jobs, and the signed URLs
     // must be reachable from inside the test container.
     process.env.QUEUE_PREFIX = 'test-video-pipeline';
-    process.env.STORAGE_PUBLIC_ENDPOINT = process.env.STORAGE_ENDPOINT;
+    process.env.STORAGE_PUBLIC_ENDPOINT =
+      process.env.STORAGE_ENDPOINT ?? 'http://minio:9000';
 
     const apiModule = await Test.createTestingModule({
       imports: [AppModule],

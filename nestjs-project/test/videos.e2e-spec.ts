@@ -53,7 +53,8 @@ describe('Videos (e2e)', () => {
   beforeAll(async () => {
     process.env.QUEUE_PREFIX = 'test-videos-e2e';
     // The test fetches the signed URLs from inside the container.
-    process.env.STORAGE_PUBLIC_ENDPOINT = process.env.STORAGE_ENDPOINT;
+    process.env.STORAGE_PUBLIC_ENDPOINT =
+      process.env.STORAGE_ENDPOINT ?? 'http://minio:9000';
 
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],

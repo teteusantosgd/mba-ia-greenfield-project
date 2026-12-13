@@ -27,8 +27,9 @@ services:
     # npm and `nest start --watch` do not pass it on, and the worker needs it
     # to finish the active job. After changing worker code, restart the service.
     command: sh -c "npx nest build --path tsconfig.worker.json && exec node dist-worker/worker.js"
-    # Enough for ffprobe (60 s) and ffmpeg (120 s) to finish the active job.
-    stop_grace_period: 3m
+    # The media timeouts of the slowest job add up to 6 minutes: ffprobe and the
+    # header read (60 s each) plus two frame extractions (120 s each).
+    stop_grace_period: 7m
     # On a fresh checkout node_modules only exists after `npm install` runs in
     # nestjs-api; until then the worker exits and is restarted.
     restart: unless-stopped
@@ -41,6 +42,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
 
   db:
     image: postgres:17

@@ -37,7 +37,7 @@ docker compose exec nestjs-api npm run start:dev
 
 Services:
 - `nestjs-api` — NestJS API, port `3000`
-- `video-worker` — same image and volume as `nestjs-api`; builds the worker into `dist-worker/` and runs it with `exec node`, so node is PID 1 and gets the `SIGTERM` (npm and `nest start --watch` do not forward it). Consumes the `video-processing` queue; no HTTP port. **No hot reload: after changing worker code run `docker compose restart video-worker`.** `stop_grace_period: 3m` lets it finish the active job on `docker compose stop`. For watch mode, stop the service and run `npm run start:worker` in `nestjs-api` instead — never both, or two workers share the queue
+- `video-worker` — same image and volume as `nestjs-api`; builds the worker into `dist-worker/` and runs it with `exec node`, so node is PID 1 and gets the `SIGTERM` (npm and `nest start --watch` do not forward it). Consumes the `video-processing` queue; no HTTP port. **No hot reload: after changing worker code run `docker compose restart video-worker`.** `stop_grace_period: 7m` lets it finish the active job, even the slowest one, on `docker compose stop`. For watch mode, stop the service and run `npm run start:worker` in `nestjs-api` instead — never both, or two workers share the queue
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
 - `redis` — Redis 7.4 for BullMQ, port `6379`
 - `minio` — S3-compatible storage, API on `9000`, console on `9001` (login = `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY`). Image `pgsty/minio`, a community fork: `minio/minio` is no longer published on Docker Hub
