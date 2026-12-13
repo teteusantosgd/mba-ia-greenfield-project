@@ -756,6 +756,7 @@
     },
     "/videos/{id}": {
       "get": {
+        "description": "Returns the video status, metadata and failure reason, if any. Clients poll it after completing the upload.",
         "operationId": "VideosController_getVideo",
         "parameters": [
           {
@@ -948,6 +949,7 @@
     },
     "/videos/{id}/thumbnail": {
       "get": {
+        "description": "The worker extracts it from a frame at 10% of the video.",
         "operationId": "VideosController_thumbnail",
         "parameters": [
           {

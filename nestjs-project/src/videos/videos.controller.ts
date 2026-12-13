@@ -23,6 +23,8 @@ import { CreateVideoDto } from './dto/create-video.dto';
 import { RequestPartUrlsDto } from './dto/request-part-urls.dto';
 import {
   PartUrlsResponseDto,
+  toPartUrlsResponse,
+  toUploadStatusResponse,
   UploadStatusResponseDto,
 } from './dto/upload-response.dto';
 import {
@@ -31,7 +33,6 @@ import {
   toVideoResponse,
   VideoResponseDto,
 } from './dto/video-response.dto';
-import { PART_SIZE_BYTES, PART_URL_TTL_SECONDS } from './videos.constants';
 import { VideosService } from './videos.service';
 
 const errorSchema = { $ref: getSchemaPath(ApiErrorEnvelope) };
@@ -110,14 +111,7 @@ export class VideosController {
       id,
       dto.part_numbers,
     );
-    return {
-      urls: parts.map(({ partNumber, size, url }) => ({
-        part_number: partNumber,
-        size,
-        url,
-      })),
-      expires_in: PART_URL_TTL_SECONDS,
-    };
+    return toPartUrlsResponse(parts);
   }
 
   @Get(':id/upload')
@@ -150,14 +144,7 @@ export class VideosController {
       user.sub,
       id,
     );
-    return {
-      part_size: PART_SIZE_BYTES,
-      part_count: partCount,
-      uploaded_parts: parts.map(({ partNumber, size }) => ({
-        part_number: partNumber,
-        size,
-      })),
-    };
+    return toUploadStatusResponse(partCount, parts);
   }
 
   @Post(':id/upload/complete')
@@ -193,7 +180,11 @@ export class VideosController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get a video' })
+  @ApiOperation({
+    summary: 'Get a video',
+    description:
+      'Returns the video status, metadata and failure reason, if any. Clients poll it after completing the upload.',
+  })
   @ApiResponse({ status: 200, type: VideoResponseDto })
   @ApiResponse({
     status: 404,
@@ -254,7 +245,10 @@ export class VideosController {
 
   @Get(':id/thumbnail')
   @Redirect()
-  @ApiOperation({ summary: 'Get the video thumbnail (JPEG)' })
+  @ApiOperation({
+    summary: 'Get the video thumbnail (JPEG)',
+    description: 'The worker extracts it from a frame at 10% of the video.',
+  })
   @ApiResponse(signedRedirect)
   @ApiResponse({
     status: 404,

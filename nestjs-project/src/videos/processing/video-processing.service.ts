@@ -45,13 +45,7 @@ export class VideoProcessingService {
     try {
       probe = await this.mediaProbe.probe(sourceUrl);
     } catch (error) {
-      if (error instanceof InvalidMediaError) {
-        return this.markFailed(videoId, FAILURE_REASONS.INVALID_MEDIA);
-      }
-      if (error instanceof UnsupportedContainerError) {
-        return this.markFailed(videoId, FAILURE_REASONS.UNSUPPORTED_FORMAT);
-      }
-      throw error;
+      return this.failOnMediaError(videoId, error);
     }
 
     const check = checkPlayback(probe, video.content_type);
@@ -68,10 +62,7 @@ export class VideoProcessingService {
       );
     } catch (error) {
       // Readable headers, but frames ffmpeg cannot decode.
-      if (error instanceof InvalidMediaError) {
-        return this.markFailed(videoId, FAILURE_REASONS.INVALID_MEDIA);
-      }
-      throw error;
+      return this.failOnMediaError(videoId, error);
     }
     const thumbnailKey = `videos/${video.id}/thumbnail.jpg`;
     await this.storage.putObject(thumbnailKey, thumbnail, 'image/jpeg');
@@ -92,6 +83,21 @@ export class VideoProcessingService {
         },
       },
     );
+  }
+
+  // A file FFmpeg rejects fails the video for good; any other error is
+  // rethrown so the job is retried.
+  private async failOnMediaError(
+    videoId: string,
+    error: unknown,
+  ): Promise<void> {
+    if (error instanceof InvalidMediaError) {
+      return this.markFailed(videoId, FAILURE_REASONS.INVALID_MEDIA);
+    }
+    if (error instanceof UnsupportedContainerError) {
+      return this.markFailed(videoId, FAILURE_REASONS.UNSUPPORTED_FORMAT);
+    }
+    throw error;
   }
 
   async markFailed(videoId: string, reason: FailureReason): Promise<void> {

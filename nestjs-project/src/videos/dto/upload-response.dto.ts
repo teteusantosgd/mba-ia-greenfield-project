@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { PART_SIZE_BYTES, PART_URL_TTL_SECONDS } from '../videos.constants';
+import type { SignedPart, UploadedPart } from '../videos.service';
 
 class PartUrlDto {
   @ApiProperty({ example: 1 })
@@ -38,4 +39,29 @@ export class UploadStatusResponseDto {
 
   @ApiProperty({ type: [UploadedPartDto] })
   uploaded_parts: UploadedPartDto[];
+}
+
+export function toPartUrlsResponse(parts: SignedPart[]): PartUrlsResponseDto {
+  return {
+    urls: parts.map(({ partNumber, size, url }) => ({
+      part_number: partNumber,
+      size,
+      url,
+    })),
+    expires_in: PART_URL_TTL_SECONDS,
+  };
+}
+
+export function toUploadStatusResponse(
+  partCount: number,
+  parts: UploadedPart[],
+): UploadStatusResponseDto {
+  return {
+    part_size: PART_SIZE_BYTES,
+    part_count: partCount,
+    uploaded_parts: parts.map(({ partNumber, size }) => ({
+      part_number: partNumber,
+      size,
+    })),
+  };
 }
